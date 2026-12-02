@@ -79,7 +79,7 @@ def test_docs_index_marks_v1_label_without_mojibake() -> None:
     assert "Townlight Beta 1" in text
     assert "0.3.0+dev.2" in text
     assert "review" in text
-    assert "AGPL-3.0" in text
+    assert "Apache-2.0" in text
     assert "ÃƒÆ’" not in text
 
 
