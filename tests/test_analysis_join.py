@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: Apache-2.0
 """F-01: analysed observations and resolved citations reach the SAME saved draft.
 
 The audit finding was that ``media/analyse`` returned real observations and

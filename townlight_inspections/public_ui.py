@@ -87,7 +87,7 @@ def render_public_lookup_page() -> str:
     <article class="panel large"><p class="kicker">Boundary</p><h2>No official inspection action</h2><div class="result warning"><p>Townlight Inspections does not issue official findings, citations, fines, notices, inspection schedules, or system-of-record updates.</p></div></article>
   </section>
 </main>
-<footer><p>Townlight Inspections is part of the AGPL-3.0 Townlight open-source municipal AI project.</p></footer>
+<footer><p>Townlight Inspections is part of the Apache-2.0 Townlight open-source municipal AI project. Code: Apache-2.0 · Documents: CC BY 4.0</p></footer>
 <script>
   const result = document.querySelector("#result");
   const button = document.querySelector("#draft-button");

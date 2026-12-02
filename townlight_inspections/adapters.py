@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: Apache-2.0
 """Configured media/citation adapters shared by the product app and the host bridge.
 
 Everything here reads *deployment* configuration and returns the adapter the
