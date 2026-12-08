@@ -60,7 +60,7 @@ def test_pyproject_uses_published_townlight_core_release_wheel() -> None:
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 
     dependencies = pyproject["project"]["dependencies"]
-    assert "townlight-core==1.3.0.dev2" in dependencies
+    assert "townlight-core==1.3.0.dev3" in dependencies
     assert not any("civiccore" in dependency or "@main" in dependency for dependency in dependencies)
     assert pyproject["tool"]["hatch"]["metadata"]["allow-direct-references"] is True
 
