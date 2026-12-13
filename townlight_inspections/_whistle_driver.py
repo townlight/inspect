@@ -5,8 +5,8 @@ Uses only TextFlowKit's public engine-selection API and prints one JSON line.
 from __future__ import annotations
 
 import json
-import sys
 import os
+import sys
 from pathlib import Path
 
 

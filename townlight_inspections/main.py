@@ -2,11 +2,11 @@
 
 import os
 
-from townlight_core import __version__ as TOWNLIGHT_CORE_VERSION
-from townlight_core.auth import staff_key_gate
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
+from townlight_core import __version__ as TOWNLIGHT_CORE_VERSION
+from townlight_core.auth import staff_key_gate
 
 from townlight_inspections import __version__
 from townlight_inspections.adapters import (
@@ -34,7 +34,6 @@ from townlight_inspections.public_ui import render_public_lookup_page
 from townlight_inspections.records_export import build_inspection_export
 from townlight_inspections.report_draft import draft_inspection_report
 from townlight_inspections.workflow_models import AnalysisRecord
-
 
 app = FastAPI(
     title='Townlight Inspections',

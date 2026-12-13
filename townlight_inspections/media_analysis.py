@@ -22,12 +22,12 @@ from __future__ import annotations
 
 import base64
 import hashlib
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Mapping, Protocol, Sequence
+from typing import Any, Protocol
 
 from townlight_inspections.connections import SourceUnavailable, resolve
 from townlight_inspections.transcription import TranscriptionUnavailable
-
 
 BOUNDARY = (
     "Draft workpaper only. Inspector review is required before any notice, "
@@ -92,7 +92,7 @@ def retain_evidence(*, filename: str, media_type: str, description: str,
             f"Unsupported media type '{media_type}'. Accepted: {', '.join(SUPPORTED_MEDIA_TYPES)}.")
     try:
         raw = base64.b64decode(content_base64, validate=True)
-    except Exception:
+    except Exception:  # noqa: BLE001
         raise EvidenceRejected("Evidence must contain valid base64 original bytes.") from None
     if not raw:
         raise EvidenceRejected("Evidence original bytes are empty.")
@@ -228,7 +228,7 @@ async def analyse_evidence(
                 text = await vision_provider.generate(
                     system_prompt=SYSTEM_PROMPT, user_content=payload,
                     model=model, images=[image_b64])
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 result.unavailable.append(
                     {"item": item.filename,
                      "reason": f"vision adapter failed ({type(exc).__name__}); the photo is "
@@ -265,7 +265,7 @@ async def analyse_evidence(
                                "audio original is retained with its SHA-256 and no "
                                "transcript is invented"})
                 continue
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 result.unavailable.append(
                     {"item": item.filename,
                      "reason": f"transcription adapter failed ({type(exc).__name__}); the "

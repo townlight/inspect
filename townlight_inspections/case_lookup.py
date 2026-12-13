@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-
 DISCLAIMER = (
     "Townlight Inspections provides inspection-support drafts only. Inspectors own every decision; "
     "the module does not issue official findings, citations, fines, or notices."

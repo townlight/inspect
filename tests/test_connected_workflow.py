@@ -106,6 +106,5 @@ def test_original_and_review_identity_validation_and_append_only_history(reposit
     with pytest.raises(ValueError):
         draft(source, official_finding=True)
     repo.save_case(draft(source), "inspector")
-    with pytest.raises(Exception, match="append-only"):
-        with repo.engine.begin() as connection:
-            connection.execute(text("UPDATE connected_revisions SET payload=:p"), {"p": json.dumps({})})
+    with pytest.raises(Exception, match="append-only"), repo.engine.begin() as connection:
+        connection.execute(text("UPDATE connected_revisions SET payload=:p"), {"p": json.dumps({})})
