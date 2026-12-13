@@ -21,9 +21,9 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import wave
-import sys
 from pathlib import Path
 
 DEFAULT_PYTHON = Path(sys.executable)
@@ -106,7 +106,7 @@ class TextFlowKitTranscriptionProvider:
                     [ffmpeg, "-nostdin", "-v", "error", "-y", "-i", str(source),
                      "-ac", "1", "-ar", "16000", "-sample_fmt", "s16", str(wav)],
                     capture_output=True, text=True, timeout=self.timeout,
-                    creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
+                    creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0, check=False)
                 if convert.returncode != 0 or not wav.is_file():
                     raise TranscriptionFailed(
                         "ffmpeg could not decode the audio: "
@@ -116,7 +116,7 @@ class TextFlowKitTranscriptionProvider:
             run = subprocess.run(
                 [str(self.python), str(DRIVER), str(wav), self.engine],
                 capture_output=True, text=True, timeout=self.timeout,
-                creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
+                creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0, check=False)
             if run.returncode != 0:
                 raise TranscriptionFailed(
                     f"TextFlowKit {self.engine} exited {run.returncode}: "

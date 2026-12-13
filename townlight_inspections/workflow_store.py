@@ -1,17 +1,17 @@
 """Durable inspection revisions, real Code evidence and exact-byte reviewed packets."""
-from datetime import UTC, datetime
 import hashlib
 import json
+from datetime import UTC, datetime
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
 import sqlalchemy as sa
 from townlight_core.audit import ZERO_HASH, compute_persisted_audit_hash
 
-from townlight_inspections.connections import resolve, SourceUnavailable
+from townlight_inspections.connections import SourceUnavailable, resolve
 from townlight_inspections.migrations import ready
-from townlight_inspections.workflow_models import BOUNDARY, InspectionInput
-from townlight_inspections.workflow_schema import heads, revisions, packets, events
 from townlight_inspections.report_draft import draft_inspection_report
+from townlight_inspections.workflow_models import BOUNDARY, InspectionInput
+from townlight_inspections.workflow_schema import events, heads, packets, revisions
 
 
 class Conflict(ValueError):

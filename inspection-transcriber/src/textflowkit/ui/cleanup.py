@@ -15,7 +15,7 @@ import sqlite3
 import threading
 import time
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from difflib import SequenceMatcher
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -401,7 +401,7 @@ def correct(original, model, endpoint):
         raise ValueError("Cleanup time limit reached; original preserved")
     return {"segments": corrected, "provenance": {
         "provider": "Ollama (local)", "model_requested": model, "model_returned": model,
-        "endpoint": endpoint, "created_at": datetime.now(timezone.utc).isoformat(),
+        "endpoint": endpoint, "created_at": datetime.now(UTC).isoformat(),
         "original_sha256": original_hash(original), "done_reason": "stop",
         "word_timing_verified": False, "segment_ids": "zero-based original segment index",
         "policy": "contextual-proofreading-v2", "chunks": len(groups),

@@ -3,7 +3,6 @@ from fastapi.testclient import TestClient
 from townlight_inspections.integration_mocks import validate_inspection_context_mocks
 from townlight_inspections.main import app
 
-
 client = TestClient(app)
 
 

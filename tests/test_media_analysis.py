@@ -137,7 +137,7 @@ def test_workflow_evidence_model_accepts_raw_audio_and_rejects_bad_hash():
         "sha256": DIGESTS["inspection-voice.wav"]["sha256"]})
     assert valid.media_type == "audio/wav"
 
-    with pytest.raises(Exception):
+    with pytest.raises(Exception):  # noqa: B017
         Evidence.model_validate({
             "filename": "voice.wav", "description": "Raw audio", "media_type": "audio/wav",
             "content_base64": _b64(VOICE), "sha256": "0" * 64})

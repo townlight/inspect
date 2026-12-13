@@ -6,7 +6,6 @@ from townlight_inspections.notice_draft import draft_notice
 from townlight_inspections.records_export import build_inspection_export
 from townlight_inspections.report_draft import draft_inspection_report
 
-
 client = TestClient(app)
 
 

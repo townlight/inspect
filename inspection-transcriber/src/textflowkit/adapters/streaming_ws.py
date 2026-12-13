@@ -631,7 +631,7 @@ class StreamingRoute:
             await asyncio.wait_for(
                 send({"type": "websocket.accept"}), SEND_TIMEOUT_S
             )
-        except (asyncio.TimeoutError, Exception):  # noqa: BLE001 - the peer is gone
+        except (TimeoutError, Exception):  # noqa: BLE001 - the peer is gone
             await _finish_handshake(context)
             return
 
@@ -746,7 +746,7 @@ class StreamingRoute:
                 return False
             try:
                 raw = await asyncio.wait_for(inbox.get(), timeout=remaining)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 continue
             if raw.get("type") == "websocket.disconnect":
                 return False
@@ -886,7 +886,7 @@ class StreamingRoute:
             # poll cycle, so the core is still advanced promptly.
             try:
                 message = await asyncio.wait_for(inbox.get(), timeout=_POLL_INTERVAL_S)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 message = None
             if message is not None:
                 if message.get("type") == "websocket.disconnect":
@@ -1180,7 +1180,7 @@ async def _cancel_session_async(session: StreamingSession) -> None:
     """
     try:
         await asyncio.wait_for(asyncio.to_thread(session.cancel), CANCEL_DEADLINE_S + 2.0)
-    except (asyncio.TimeoutError, Exception):  # noqa: BLE001, S110 - teardown must not raise
+    except (TimeoutError, Exception):  # noqa: BLE001, S110 - teardown must not raise
         pass
 
 
@@ -1222,7 +1222,7 @@ async def send_json(send: Any, payload: dict[str, Any]) -> None:
     data = json.dumps(payload, ensure_ascii=False)
     try:
         await asyncio.wait_for(send({"type": "websocket.send", "text": data}), SEND_TIMEOUT_S)
-    except asyncio.TimeoutError as exc:
+    except TimeoutError as exc:
         raise _ClientGone("the client stopped reading the stream") from exc
 
 

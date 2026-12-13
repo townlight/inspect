@@ -4,7 +4,6 @@ import townlight_inspections.main as main_module
 from townlight_inspections.main import app
 from townlight_inspections.persistence import InspectionCaseRepository
 
-
 client = TestClient(app)
 
 

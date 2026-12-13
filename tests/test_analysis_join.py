@@ -137,7 +137,7 @@ def test_analysis_survives_into_the_same_saved_draft_and_staff_packet(repository
 
     # A restricted source cannot be cited in an exported packet.
     available.clear()
-    with pytest.raises(Exception):
+    with pytest.raises(Exception):  # noqa: B017
         repo.packet(first["entity_id"], reviewed["revision_id"], "staff_only", "reviewer-2")
 
 

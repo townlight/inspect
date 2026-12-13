@@ -12,7 +12,6 @@ from sqlalchemy import Engine, create_engine
 from townlight_inspections.case_lookup import SAMPLE_CASES, RepeatCaseResult, lookup_repeat_cases
 from townlight_inspections.report_draft import draft_inspection_report
 
-
 metadata = sa.MetaData()
 
 repeat_case_records = sa.Table(
