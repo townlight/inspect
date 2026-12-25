@@ -76,7 +76,7 @@ Using this manual
 
 Townlight Inspections helps inspectors and authorized reviewing staff. Inspections retains original evidence, supplied observations and optional configured photo/audio analysis, then supports reviewed case workpapers and a separate Records copy. Automatic output is a draft for inspector review.
 
-Staff should begin with First run and Daily workflow. Administrators should also read Architecture, Technical specifications, Configuration, Security and Recovery. Developers should use the exact API/data dictionary and examples. The table of contents and alphabetical subject index link to the relevant sections in the HTML edition; the PDF preserves headings and searchable text. An editable Word edition is included with the same documentation companion.
+Staff should begin with First run and Daily workflow. Administrators should also read Architecture, Technical specifications, Configuration, Security and Recovery. Developers can use the API reference and the examples. The table of contents and alphabetical subject index link to the relevant sections in the HTML edition; the PDF preserves headings and searchable text. An editable Word edition is included with the same documentation companion.
 
 Beta identity
 
@@ -267,23 +267,15 @@ The following JavaScript belongs in the existing trusted Townlight frontend/deve
 
 Trusted local HTTP example
 
-An administrator/developer can inspect an already-configured isolated runtime from a trusted local process. This PowerShell example reads the signed-in synthetic profile’s existing proof into memory; it does not create a user, seed a session, reveal the proof in output or bypass a permission check. Do not use real city data in development examples. A read response does not prove approval or publication.
+An administrator/developer can inspect an already-configured isolated runtime from a trusted local process. The request needs the X-Townlight-Session header of a test account that is signed in. Set $headers in your own test setup. Do not copy the session of a staff member. Do not use real city data in development examples. A read response does not prove approval or publication.
 
-    $profilePath = Join-Path $env:LOCALAPPDATA 'CivicSuite'
-    $sessionPath = Join-Path $profilePath 'config\local-session.json'
-    $session = Get-Content -LiteralPath $sessionPath -Raw | ConvertFrom-Json
-    $headers = @{ 'X-Townlight-Session' = $session.session_hash }
     Invoke-RestMethod -Uri 'http://127.0.0.1:15480/desktop/v1/inspections/evidence/supported-types' -Headers $headers
-    Remove-Variable session, headers
+    Remove-Variable headers
 
 A synthetic write with subsequent readback
 
-This example demonstrates the existing Meetings HTTP contract in an isolated exercise. It is intentionally fictional. It does not start a service. Its authentication setup is included so it can be run independently under the signed-in synthetic account. If a write times out, inspect current records before repeating it.
+This example demonstrates the existing Meetings HTTP contract in an isolated exercise. It is intentionally fictional. It does not start a service. Set $headers as in the example above. If a write times out, inspect current records before repeating it.
 
-    $profilePath = Join-Path $env:LOCALAPPDATA 'CivicSuite'
-    $sessionPath = Join-Path $profilePath 'config/local-session.json'
-    $session = Get-Content -LiteralPath $sessionPath -Raw | ConvertFrom-Json
-    $headers = @{ 'X-Townlight-Session' = $session.session_hash }
     $body = @{
       title = 'Synthetic documentation exercise'
       scheduled_start = '2026-11-05T18:00:00-07:00'
@@ -296,7 +288,7 @@ This example demonstrates the existing Meetings HTTP contract in an isolated exe
     Invoke-RestMethod `
       -Uri ('http://127.0.0.1:15480/desktop/v1/meetings/meetings/' + $meeting.id) `
       -Headers $headers
-    Remove-Variable session, headers
+    Remove-Variable headers
 
 This write requires Meetings to be enabled and the signed-in staff role to permit it. It is a cross-suite integration example; for this product’s request models, use the complete technical reference below.
 
