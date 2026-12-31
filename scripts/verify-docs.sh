@@ -81,4 +81,44 @@ for file in "${current_files[@]}"; do
   done
 done
 
+echo "==> Manual structure check"
+for file in "README.txt" "USER-MANUAL.txt"; do
+  body_start="$(grep -n -F -x "Townlight Inspections Manual" "$file" | head -n 1 | cut -d: -f1)"
+  toc_agent="$(grep -n -F -x "  - Agent-Ready Standard v1.0" "$file" | head -n 1 | cut -d: -f1)"
+  toc_evidence="$(grep -n -F -x "  - Evidence limits outlines and previous cases" "$file" | head -n 1 | cut -d: -f1)"
+  if [[ -z "$body_start" || -z "$toc_agent" || -z "$toc_evidence" ]]; then
+    echo "FAIL: missing TOC entries in $file" >&2
+    exit 1
+  fi
+  if (( toc_agent >= body_start || toc_evidence >= body_start || toc_agent >= toc_evidence )); then
+    echo "FAIL: TOC entries out of order in $file" >&2
+    exit 1
+  fi
+  if [[ "$(grep -c -F -x "  - Agent-Ready Standard v1.0" "$file")" -ne 1 ]]; then
+    echo "FAIL: duplicate or missing Agent-Ready TOC entry in $file" >&2
+    exit 1
+  fi
+  agent_body="$(grep -n -F "Townlight Inspections implements the ForkCommons Agent-Ready Standard v1.0" "$file" | head -n 1 | cut -d: -f1)"
+  evidence_body="$(grep -n -F -x "Evidence limits outlines and previous cases" "$file" | head -n 1 | cut -d: -f1)"
+  arch_body="$(grep -n -F -x "Architecture" "$file" | head -n 1 | cut -d: -f1)"
+  if [[ -z "$agent_body" || -z "$evidence_body" || -z "$arch_body" ]]; then
+    echo "FAIL: missing manual sections in $file" >&2
+    exit 1
+  fi
+  if (( agent_body <= body_start || agent_body <= arch_body || agent_body >= evidence_body )); then
+    echo "FAIL: Agent-Ready section is misplaced in $file" >&2
+    exit 1
+  fi
+done
+for file in "README.md" "USER-MANUAL.md"; do
+  if ! grep -Fq 'id="toc-agent-ready-standard-v10"' "$file"; then
+    echo "FAIL: missing clickable TOC entry in $file" >&2
+    exit 1
+  fi
+  if ! grep -Fq "## Agent-Ready Standard v1.0" "$file"; then
+    echo "FAIL: missing Agent-Ready section in $file" >&2
+    exit 1
+  fi
+done
+
 echo "VERIFY-DOCS: PASSED"

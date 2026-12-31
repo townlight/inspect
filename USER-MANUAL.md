@@ -24,6 +24,7 @@ Townlight for Windows 1.13.0.3 (signed public beta)
   - <a href="https://townlight.github.io/manuals/inspections.html#daily-workflow" id="toc-daily-workflow">Daily workflow</a>
   - <a href="https://townlight.github.io/manuals/inspections.html#connected-workflows" id="toc-connected-workflows">Connected workflows</a>
   - <a href="https://townlight.github.io/manuals/inspections.html#architecture" id="toc-architecture">Architecture</a>
+  - <a href="https://townlight.github.io/manuals/inspections.html#agent-ready-standard-v10" id="toc-agent-ready-standard-v10">Agent-Ready Standard v1.0</a>
   - <a href="https://townlight.github.io/manuals/inspections.html#evidence-limits-outlines-and-previous-cases" id="toc-evidence-limits-outlines-and-previous-cases">Evidence limits outlines and previous cases</a>
   - <a href="https://townlight.github.io/manuals/inspections.html#technical-specifications" id="toc-technical-specifications">Technical specifications</a>
   - <a href="https://townlight.github.io/manuals/inspections.html#configuration-and-administration" id="toc-configuration-and-administration">Configuration and administration</a>
@@ -59,6 +60,7 @@ The release acceptance summary and corresponding-source archive identify the exa
 - [Daily workflow](https://townlight.github.io/manuals/inspections.html#daily-workflow)
 - [Connected workflows](https://townlight.github.io/manuals/inspections.html#connected-workflows)
 - [Architecture](https://townlight.github.io/manuals/inspections.html#architecture)
+- [Agent-Ready Standard v1.0](https://townlight.github.io/manuals/inspections.html#agent-ready-standard-v10)
 - [Evidence limits outlines and previous cases](https://townlight.github.io/manuals/inspections.html#evidence-limits-outlines-and-previous-cases)
 - [Technical specifications](https://townlight.github.io/manuals/inspections.html#technical-specifications)
 - [Configuration and administration](https://townlight.github.io/manuals/inspections.html#configuration-and-administration)
@@ -341,7 +343,7 @@ Read the [Inspections API reference](https://townlight.github.io/api/inspections
 
 ## MCP and automation boundary
 
-No direct product MCP server is exposed by the accepted Townlight desktop or Station boundary. Do not configure an invented `townlight mcp` command or assume an AI client has staff permissions. The integration surfaces for this beta are native IPC, the documented HTTP APIs, source bundle imports, exact exports and the existing Station CLI.
+No direct product MCP server is exposed by the accepted Townlight desktop or Station boundary. Do not configure an invented `townlight mcp` command or assume an AI client has staff permissions. The integration surfaces for this beta are native IPC, the documented HTTP APIs, source bundle imports, exact exports and the existing Station CLI. Unreleased `main` adds `POST /api/v1/agent/mcp`, off by default.
 
 The bundled transcription code includes a **optional transcription adapter** as a separate source capability. It offers job-based `transcribe_media`, `get_transcript`, `list_jobs`, `get_job_status` and `export_transcript`, and additional tools declared in that adapter. It uses stdio first and optional Streamable HTTP, with the MCP SDK as an optional extra. It is not automatically launched, authenticated as Townlight staff or accepted as a Townlight product MCP deployment. This documentation does not add such a service.
 
@@ -456,7 +458,7 @@ When an organization ends testing, it controls retention/export and removes acce
 | Hash / SHA256 | A fingerprint of exact bytes. It detects change; it does not establish legal authority. |
 | Idempotency | Repeating the same identified request has the same intended effect; changing its payload can be refused. |
 | IPC | The native desktop command boundary between its browser interface and Rust host. |
-| MCP | Model Context Protocol; no direct Townlight product server is enabled by this beta. |
+| MCP | Model Context Protocol; no direct Townlight product server is enabled by this beta (unreleased `main` adds `POST /api/v1/agent/mcp`, off by default). |
 | Original | Retained source bytes. A reviewed derivative does not replace them. |
 | Provenance | Source, version, date, actor and relationship information retained with evidence. |
 | Revision | An immutable saved version. Later edits do not inherit an earlier review automatically. |

@@ -28,6 +28,7 @@ Townlight for Windows 1.13.0.3 (signed public beta)
   - <a href="https://townlight.github.io/manuals/inspections.html#daily-workflow" id="toc-daily-workflow">Daily workflow</a>
   - <a href="https://townlight.github.io/manuals/inspections.html#connected-workflows" id="toc-connected-workflows">Connected workflows</a>
   - <a href="https://townlight.github.io/manuals/inspections.html#architecture" id="toc-architecture">Architecture</a>
+  - <a href="https://townlight.github.io/manuals/inspections.html#agent-ready-standard-v10" id="toc-agent-ready-standard-v10">Agent-Ready Standard v1.0</a>
   - <a href="https://townlight.github.io/manuals/inspections.html#evidence-limits-outlines-and-previous-cases" id="toc-evidence-limits-outlines-and-previous-cases">Evidence limits outlines and previous cases</a>
   - <a href="https://townlight.github.io/manuals/inspections.html#technical-specifications" id="toc-technical-specifications">Technical specifications</a>
   - <a href="https://townlight.github.io/manuals/inspections.html#configuration-and-administration" id="toc-configuration-and-administration">Configuration and administration</a>
@@ -63,6 +64,7 @@ The release acceptance summary and corresponding-source archive identify the exa
 - [Daily workflow](https://townlight.github.io/manuals/inspections.html#daily-workflow)
 - [Connected workflows](https://townlight.github.io/manuals/inspections.html#connected-workflows)
 - [Architecture](https://townlight.github.io/manuals/inspections.html#architecture)
+- [Agent-Ready Standard v1.0](https://townlight.github.io/manuals/inspections.html#agent-ready-standard-v10)
 - [Evidence limits outlines and previous cases](https://townlight.github.io/manuals/inspections.html#evidence-limits-outlines-and-previous-cases)
 - [Technical specifications](https://townlight.github.io/manuals/inspections.html#technical-specifications)
 - [Configuration and administration](https://townlight.github.io/manuals/inspections.html#configuration-and-administration)
@@ -337,7 +339,7 @@ Read the [Inspections API reference](https://townlight.github.io/api/inspections
 
 ## MCP and automation boundary
 
-No direct product MCP server is exposed by the accepted Townlight desktop or Station boundary. Do not configure an invented `townlight mcp` command or assume an AI client has staff permissions. The integration surfaces for this beta are native IPC, the documented HTTP APIs, source bundle imports, exact exports and the existing Station CLI.
+No direct product MCP server is exposed by the accepted Townlight desktop or Station boundary. Do not configure an invented `townlight mcp` command or assume an AI client has staff permissions. The integration surfaces for this beta are native IPC, the documented HTTP APIs, source bundle imports, exact exports and the existing Station CLI. Unreleased `main` adds `POST /api/v1/agent/mcp`, off by default.
 
 The bundled transcription code includes a **optional transcription adapter** as a separate source capability. It offers job-based `transcribe_media`, `get_transcript`, `list_jobs`, `get_job_status` and `export_transcript`, and additional tools declared in that adapter. It uses stdio first and optional Streamable HTTP, with the MCP SDK as an optional extra. It is not automatically launched, authenticated as Townlight staff or accepted as a Townlight product MCP deployment. This documentation does not add such a service.
 
@@ -524,7 +526,7 @@ Use locally built wheels from the exact component sources in the corresponding-s
 the signed Windows MSI and its installed acceptance remain separate.
 
 In a new Windows virtual environment, replace the example wheel-directory path
-with your locally built wheel directory from the matching pinned source and verify its SHA256 manifest:
+with your locally built wheel directory from the matching pinned source and verify its SHA256 manifest. Use `townlight_core-1.3.0.dev4-py3-none-any.whl` for the Windows 1.13.0.3 source; unreleased `main` requires `townlight_core-1.3.0.dev5-py3-none-any.whl`.
 
 ```powershell
 python -m venv .venv
