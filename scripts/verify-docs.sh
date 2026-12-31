@@ -38,6 +38,11 @@ required=(
   "townlight_inspections/notice_draft.py"
   "townlight_inspections/records_export.py"
   "townlight_inspections/public_ui.py"
+  "install-manifest.json"
+  "docs/AGENT-API.md"
+  "docs/llms.txt"
+  "townlight_inspections/agent_ready.py"
+  "tests/test_agent_ready.py"
 )
 
 echo "==> Required-artifact check"
@@ -74,6 +79,56 @@ for file in "${current_files[@]}"; do
       exit 1
     fi
   done
+done
+
+echo "==> Manual structure check"
+for file in "README.txt" "USER-MANUAL.txt"; do
+  body_start="$(grep -n -F -x "Townlight Inspections Manual" "$file" | head -n 1 | cut -d: -f1 || true)"
+  toc_agent="$(grep -n -F -x "  - Agent-Ready Standard v1.0" "$file" | head -n 1 | cut -d: -f1 || true)"
+  toc_evidence="$(grep -n -F -x "  - Evidence limits outlines and previous cases" "$file" | head -n 1 | cut -d: -f1 || true)"
+  if [[ -z "$body_start" || -z "$toc_agent" || -z "$toc_evidence" ]]; then
+    echo "FAIL: missing TOC entries in $file" >&2
+    exit 1
+  fi
+  if (( toc_agent >= body_start || toc_evidence >= body_start || toc_agent >= toc_evidence )); then
+    echo "FAIL: TOC entries out of order in $file" >&2
+    exit 1
+  fi
+  if [[ "$(grep -c -F -x "  - Agent-Ready Standard v1.0" "$file" || true)" -ne 1 ]]; then
+    echo "FAIL: duplicate or missing Agent-Ready TOC entry in $file" >&2
+    exit 1
+  fi
+  agent_body="$(grep -n -F "Townlight Inspections implements the ForkCommons Agent-Ready Standard v1.0" "$file" | head -n 1 | cut -d: -f1 || true)"
+  evidence_body="$(grep -n -F -x "Evidence limits outlines and previous cases" "$file" | head -n 1 | cut -d: -f1 || true)"
+  arch_body="$(grep -n -F -x "Architecture" "$file" | head -n 1 | cut -d: -f1 || true)"
+  release_top="$(grep -n -F "Windows 1.13.0.3 current release" "$file" | head -n 1 | cut -d: -f1 || true)"
+  agent_title="$(grep -n -F -x "Agent-Ready Standard v1.0" "$file" | head -n 1 | cut -d: -f1 || true)"
+  if [[ -z "$agent_body" || -z "$evidence_body" || -z "$arch_body" ]]; then
+    echo "FAIL: missing manual sections in $file" >&2
+    exit 1
+  fi
+  if [[ -z "$release_top" || "$release_top" -ge "$body_start" ]]; then
+    echo "FAIL: missing current release header above the contents list in $file" >&2
+    exit 1
+  fi
+  if [[ -z "$agent_title" || "$agent_title" -le "$arch_body" || "$agent_title" -ge "$agent_body" ]]; then
+    echo "FAIL: missing Agent-Ready section title in $file" >&2
+    exit 1
+  fi
+  if (( agent_body <= body_start || agent_body <= arch_body || agent_body >= evidence_body )); then
+    echo "FAIL: Agent-Ready section is misplaced in $file" >&2
+    exit 1
+  fi
+done
+for file in "README.md" "USER-MANUAL.md"; do
+  if ! grep -Fq 'id="toc-agent-ready-standard-v10"' "$file"; then
+    echo "FAIL: missing clickable TOC entry in $file" >&2
+    exit 1
+  fi
+  if ! grep -Fq "## Agent-Ready Standard v1.0" "$file"; then
+    echo "FAIL: missing Agent-Ready section in $file" >&2
+    exit 1
+  fi
 done
 
 echo "VERIFY-DOCS: PASSED"

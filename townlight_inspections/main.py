@@ -16,6 +16,7 @@ from townlight_inspections.adapters import (
     configured_transcription_provider,
     configured_vision_provider,
 )
+from townlight_inspections.agent_ready import mount_inspections_agent_ready
 from townlight_inspections.case_lookup import lookup_repeat_cases
 from townlight_inspections.integration_mocks import validate_inspection_context_mocks
 from townlight_inspections.media_analysis import (
@@ -539,3 +540,6 @@ def _staff_review_summary_payload(summary: StaffReviewSummary) -> dict[str, obje
         "generated_at": summary.generated_at.isoformat(),
         "visibility": summary.visibility,
     }
+
+
+mount_inspections_agent_ready(app)

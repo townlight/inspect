@@ -24,6 +24,7 @@ Townlight for Windows 1.13.0.3 (signed public beta)
   - <a href="https://townlight.github.io/manuals/inspections.html#daily-workflow" id="toc-daily-workflow">Daily workflow</a>
   - <a href="https://townlight.github.io/manuals/inspections.html#connected-workflows" id="toc-connected-workflows">Connected workflows</a>
   - <a href="https://townlight.github.io/manuals/inspections.html#architecture" id="toc-architecture">Architecture</a>
+  - <a href="https://townlight.github.io/manuals/inspections.html#agent-ready-standard-v10" id="toc-agent-ready-standard-v10">Agent-Ready Standard v1.0</a>
   - <a href="https://townlight.github.io/manuals/inspections.html#evidence-limits-outlines-and-previous-cases" id="toc-evidence-limits-outlines-and-previous-cases">Evidence limits outlines and previous cases</a>
   - <a href="https://townlight.github.io/manuals/inspections.html#technical-specifications" id="toc-technical-specifications">Technical specifications</a>
   - <a href="https://townlight.github.io/manuals/inspections.html#configuration-and-administration" id="toc-configuration-and-administration">Configuration and administration</a>
@@ -59,6 +60,7 @@ The release acceptance summary and corresponding-source archive identify the exa
 - [Daily workflow](https://townlight.github.io/manuals/inspections.html#daily-workflow)
 - [Connected workflows](https://townlight.github.io/manuals/inspections.html#connected-workflows)
 - [Architecture](https://townlight.github.io/manuals/inspections.html#architecture)
+- [Agent-Ready Standard v1.0](https://townlight.github.io/manuals/inspections.html#agent-ready-standard-v10)
 - [Evidence limits outlines and previous cases](https://townlight.github.io/manuals/inspections.html#evidence-limits-outlines-and-previous-cases)
 - [Technical specifications](https://townlight.github.io/manuals/inspections.html#technical-specifications)
 - [Configuration and administration](https://townlight.github.io/manuals/inspections.html#configuration-and-administration)
@@ -181,6 +183,29 @@ The bundled processor-based transcription engine executes raw-audio transcriptio
 </figure>
 
 The drawing shows the principal staff/evidence path. Native commands carry trusted identity to Python business services; PostgreSQL and retained original files hold durable state. A downstream copy does not silently transfer decision authority. Station has its own configured authority/media boundary, database and mutable files. The connected-workflow text supplies the drawing’s reading order and accessibility alternative.
+
+## Agent-Ready Standard v1.0
+
+Townlight Inspections implements the [ForkCommons Agent-Ready Standard v1.0](https://github.com/forkcommons/.github/blob/main/docs/AGENT-READY-STANDARD.md).
+
+- **Signed Windows release `townlight-windows-v1.13.0.3`:** Level 1. `install-manifest.json` describes the signed MSI, checksums, silent install, headless bootstrap, and `/health` probe; the MSI ships Townlight Inspections 0.3.0+dev.2 with Townlight Core 1.3.0.dev4.
+- **Unreleased `main` (Townlight Core 1.3.0.dev5):** Level 3. Adds `/robots.txt`, `/llms.txt`, `/api/v1/public/openapi.json`, operator-managed public-agent policy and shared per-client public rate limit, scoped delegated Bearer tokens, `POST /api/v1/agent/mcp` (tool `inspections_health`), and a bounded persisted audit log. On unreleased `main`, Townlight Inspections 0.3.0+dev.2 depends on `townlight-core==1.3.0.dev5`.
+- **Public routes:** `GET /health` (exempt), `GET /`, `GET /townlight_inspections`, and the public inspection helper POST routes (`POST /api/v1/townlight_inspections/evidence/retain`, `POST /api/v1/townlight_inspections/media/analyse`, `POST /api/v1/townlight_inspections/notices/draft`, `POST /api/v1/townlight_inspections/integrations/mock/inspection-context`, `POST /api/v1/townlight_inspections/export`).
+- **Operator controls (API-only on unreleased `main`; dedicated UI/CLI pending):** `/api/v1/agent/policy`, `/api/v1/agent/tokens`, `DELETE /api/v1/agent/tokens/{id}`, and `/api/v1/agent/audit`, secured by the `X-Townlight-Inspections-Staff-Key` staff key (`TOWNLIGHT_INSPECTIONS_STAFF_API_KEY`) with `X-Townlight-Inspections-Role: staff`. Delegated agent access is off until a scoped `tl_agent_...` Bearer token is minted and enabled.
+- **Human-only gates:** delegated agent Bearer tokens are blocked on the persisted inspection workpaper routes (`POST /api/v1/townlight_inspections/cases/repeat-lookup`, `POST /api/v1/townlight_inspections/reports/draft`, `GET /api/v1/townlight_inspections/reports/{report_id}`, `POST /api/v1/townlight_inspections/context/inspection-review`), the staff review queue routes (`POST/GET /api/v1/townlight_inspections/staff/reviews`, `PATCH /api/v1/townlight_inspections/staff/reviews/{review_id}`, `GET /api/v1/townlight_inspections/staff/reviews/summary`), Agent Access controls, and API docs (`/openapi.json`, `/docs`, `/redoc`, `/favicon.ico`, `/docs/oauth2-redirect`). None of the four persisted inspection workpaper routes check for a login; the staff review queue routes and Agent Access controls require the staff key. Turning public agent access off returns `403 public_agents_disabled` on the shared public routes and discovery for human visitors until it is turned back on; `/health`, `/robots.txt`, the persisted inspection workpaper routes, and the staff review queue routes keep working.
+
+See [docs/AGENT-API.md](https://github.com/townlight/inspect/blob/main/docs/AGENT-API.md) and [docs/llms.txt](https://github.com/townlight/inspect/blob/main/docs/llms.txt) for the full route and policy reference.
+
+```mermaid
+flowchart LR
+  Agent["Public agent or delegated MCP agent"] --> Discovery["Discovery: /robots.txt, /llms.txt, /api/v1/public/openapi.json"]
+  Discovery --> Public["Public routes: /, /health, /townlight_inspections, public helper POST routes"]
+  Agent --> MCP["POST /api/v1/agent/mcp (scoped Bearer token, default off)"]
+  Operator["Human operator (staff key)"] --> Access["Agent Access API: policy, tokens, audit"]
+  Access --> Sidecar["Agent Access sidecar: policy, tokens, audit log"]
+  Sidecar --> Public
+  Sidecar --> MCP
+```
 
 ## Evidence limits outlines and previous cases
 
@@ -318,7 +343,7 @@ Read the [Inspections API reference](https://townlight.github.io/api/inspections
 
 ## MCP and automation boundary
 
-No direct product MCP server is exposed by the accepted Townlight desktop or Station boundary. Do not configure an invented `townlight mcp` command or assume an AI client has staff permissions. The integration surfaces for this beta are native IPC, the documented HTTP APIs, source bundle imports, exact exports and the existing Station CLI.
+No direct product MCP server is exposed by the accepted Townlight desktop or Station boundary. Do not configure an invented `townlight mcp` command or assume an AI client has staff permissions. The integration surfaces for this beta are native IPC, the documented HTTP APIs, source bundle imports, exact exports and the existing Station CLI. Unreleased `main` adds `POST /api/v1/agent/mcp`, off by default.
 
 The bundled transcription code includes a **optional transcription adapter** as a separate source capability. It offers job-based `transcribe_media`, `get_transcript`, `list_jobs`, `get_job_status` and `export_transcript`, and additional tools declared in that adapter. It uses stdio first and optional Streamable HTTP, with the MCP SDK as an optional extra. It is not automatically launched, authenticated as Townlight staff or accepted as a Townlight product MCP deployment. This documentation does not add such a service.
 
@@ -433,7 +458,7 @@ When an organization ends testing, it controls retention/export and removes acce
 | Hash / SHA256 | A fingerprint of exact bytes. It detects change; it does not establish legal authority. |
 | Idempotency | Repeating the same identified request has the same intended effect; changing its payload can be refused. |
 | IPC | The native desktop command boundary between its browser interface and Rust host. |
-| MCP | Model Context Protocol; no direct Townlight product server is enabled by this beta. |
+| MCP | Model Context Protocol; no direct Townlight product server is enabled by this beta (unreleased `main` adds `POST /api/v1/agent/mcp`, off by default). |
 | Original | Retained source bytes. A reviewed derivative does not replace them. |
 | Provenance | Source, version, date, actor and relationship information retained with evidence. |
 | Revision | An immutable saved version. Later edits do not inherit an earlier review automatically. |
