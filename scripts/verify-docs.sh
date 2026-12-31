@@ -101,8 +101,18 @@ for file in "README.txt" "USER-MANUAL.txt"; do
   agent_body="$(grep -n -F "Townlight Inspections implements the ForkCommons Agent-Ready Standard v1.0" "$file" | head -n 1 | cut -d: -f1)"
   evidence_body="$(grep -n -F -x "Evidence limits outlines and previous cases" "$file" | head -n 1 | cut -d: -f1)"
   arch_body="$(grep -n -F -x "Architecture" "$file" | head -n 1 | cut -d: -f1)"
+  release_top="$(grep -n -F "Windows 1.13.0.3 current release" "$file" | head -n 1 | cut -d: -f1)"
+  agent_title="$(grep -n -F -x "Agent-Ready Standard v1.0" "$file" | head -n 1 | cut -d: -f1)"
   if [[ -z "$agent_body" || -z "$evidence_body" || -z "$arch_body" ]]; then
     echo "FAIL: missing manual sections in $file" >&2
+    exit 1
+  fi
+  if [[ -z "$release_top" || "$release_top" -ge "$body_start" ]]; then
+    echo "FAIL: missing current release header above the contents list in $file" >&2
+    exit 1
+  fi
+  if [[ -z "$agent_title" || "$agent_title" -le "$arch_body" || "$agent_title" -ge "$agent_body" ]]; then
+    echo "FAIL: missing Agent-Ready section title in $file" >&2
     exit 1
   fi
   if (( agent_body <= body_start || agent_body <= arch_body || agent_body >= evidence_body )); then
