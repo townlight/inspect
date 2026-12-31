@@ -2,7 +2,7 @@
 
 import os
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 from townlight_core import __version__ as TOWNLIGHT_CORE_VERSION
@@ -166,7 +166,8 @@ def public_townlight_inspections_page() -> str:
 
 
 @app.post("/api/v1/townlight_inspections/cases/repeat-lookup")
-def repeat_case_lookup(request: RepeatCaseLookupRequest) -> dict[str, object]:
+def repeat_case_lookup(request: RepeatCaseLookupRequest, http_request: Request) -> dict[str, object]:
+    _require_persisted_staff_key(http_request)
     result = _lookup_repeat_cases(
         property_reference=request.property_reference,
         violation_type=request.violation_type,
@@ -175,7 +176,8 @@ def repeat_case_lookup(request: RepeatCaseLookupRequest) -> dict[str, object]:
 
 
 @app.post("/api/v1/townlight_inspections/reports/draft")
-def inspection_report_draft(request: ReportDraftRequest) -> dict[str, object]:
+def inspection_report_draft(request: ReportDraftRequest, http_request: Request) -> dict[str, object]:
+    _require_persisted_staff_key(http_request)
     if _case_database_url() is not None:
         stored = _get_case_repository().create_report(
             inspection_id=request.inspection_id,
@@ -212,7 +214,8 @@ def inspection_report_draft(request: ReportDraftRequest) -> dict[str, object]:
 
 
 @app.get("/api/v1/townlight_inspections/reports/{report_id}")
-def get_inspection_report(report_id: str) -> dict[str, object]:
+def get_inspection_report(report_id: str, http_request: Request) -> dict[str, object]:
+    _require_persisted_staff_key(http_request)
     if _case_database_url() is None:
         raise HTTPException(
             status_code=503,
@@ -304,7 +307,10 @@ def retain_evidence_route(request: EvidenceRetainRequest) -> dict[str, object]:
 
 
 @app.post("/api/v1/townlight_inspections/media/analyse")
-async def media_analyse(request: MediaAnalysisRequest) -> dict[str, object]:
+async def media_analyse(
+    request: MediaAnalysisRequest,
+    _staff_principal: object = Depends(_require_staff_key),
+) -> dict[str, object]:
     """Draft-only analysis of retained media; inspector review always required."""
 
     retained = _retain_all(request.items)
@@ -333,7 +339,8 @@ def notice_draft(request: NoticeDraftRequest) -> dict[str, object]:
 
 
 @app.post("/api/v1/townlight_inspections/context/inspection-review")
-def inspection_review_context(request: InspectionContextRequest) -> dict[str, object]:
+def inspection_review_context(request: InspectionContextRequest, http_request: Request) -> dict[str, object]:
+    _require_persisted_staff_key(http_request)
     repeat_context = _lookup_repeat_cases(
         property_reference=request.property_reference,
         violation_type=request.violation_type,
@@ -454,6 +461,17 @@ def staff_review_summary(
 
 def _case_database_url() -> str | None:
     return os.environ.get("TOWNLIGHT_INSPECTIONS_CASE_DB_URL")
+
+
+def _require_persisted_staff_key(http_request: Request) -> None:
+    """Require the staff key on persisted workpaper routes when case persistence is configured."""
+
+    if _case_database_url() is None:
+        return
+    _require_staff_key(
+        role=http_request.headers.get("X-Townlight-Inspections-Role"),
+        staff_key=http_request.headers.get("X-Townlight-Inspections-Staff-Key"),
+    )
 
 
 def _get_case_repository() -> InspectionCaseRepository:

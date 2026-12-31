@@ -38,14 +38,21 @@ def test_case_and_report_records_persist(tmp_path) -> None:
 def test_api_uses_configured_case_database(monkeypatch, tmp_path) -> None:
     db_path = tmp_path / "api-case-records.db"
     monkeypatch.setenv("TOWNLIGHT_INSPECTIONS_CASE_DB_URL", f"sqlite:///{db_path}")
+    monkeypatch.setenv("TOWNLIGHT_INSPECTIONS_STAFF_API_KEY", "test-secret")
+    headers = {
+        "X-Townlight-Inspections-Role": "staff",
+        "X-Townlight-Inspections-Staff-Key": "test-secret",
+    }
 
     try:
         repeat_response = client.post(
             "/api/v1/townlight_inspections/cases/repeat-lookup",
+            headers=headers,
             json={"property_reference": "100 Main Street", "violation_type": "nuisance"},
         )
         create_response = client.post(
             "/api/v1/townlight_inspections/reports/draft",
+            headers=headers,
             json={
                 "inspection_id": "insp-100",
                 "property_reference": "100 Main Street",
@@ -55,7 +62,9 @@ def test_api_uses_configured_case_database(monkeypatch, tmp_path) -> None:
             },
         )
         report_id = create_response.json()["report_id"]
-        get_response = client.get(f"/api/v1/townlight_inspections/reports/{report_id}")
+        get_response = client.get(
+            f"/api/v1/townlight_inspections/reports/{report_id}", headers=headers
+        )
     finally:
         main_module._dispose_case_repository()
         main_module._case_db_url = None

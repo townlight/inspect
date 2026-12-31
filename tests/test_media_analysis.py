@@ -30,6 +30,10 @@ FIXTURES = Path(__file__).parent / "fixtures"
 DIGESTS = json.loads((FIXTURES / "media-digests.json").read_text(encoding="utf-8"))
 PHOTO = (FIXTURES / "inspection-photo.png").read_bytes()
 VOICE = (FIXTURES / "inspection-voice.wav").read_bytes()
+STAFF_HEADERS = {
+    "X-Townlight-Inspections-Staff-Key": "test-only-key",
+    "X-Townlight-Inspections-Role": "staff",
+}
 
 
 def _b64(raw: bytes) -> str:
@@ -246,6 +250,7 @@ def test_inspector_supplied_text_path_is_preserved():
 
 @pytest.fixture
 def client(monkeypatch):
+    monkeypatch.setenv("TOWNLIGHT_INSPECTIONS_STAFF_API_KEY", "test-only-key")
     monkeypatch.delenv("TOWNLIGHT_INSPECTIONS_CASE_DB_URL", raising=False)
     monkeypatch.delenv("TOWNLIGHT_INSPECTIONS_VISION_PROVIDER", raising=False)
     monkeypatch.delenv("TOWNLIGHT_INSPECTIONS_PUBLIC_SOURCES", raising=False)
@@ -282,7 +287,7 @@ def test_api_rejects_tampered_evidence_actionably(client):
 
 
 def test_api_analysis_without_adapters_is_explicitly_review_required(client):
-    response = client.post("/api/v1/townlight_inspections/media/analyse", json={"items": [
+    response = client.post("/api/v1/townlight_inspections/media/analyse", headers=STAFF_HEADERS, json={"items": [
         {"filename": "inspection-photo.png", "media_type": "image/png",
          "description": "Sidewalk", "content_base64": _b64(PHOTO),
          "sha256": DIGESTS["inspection-photo.png"]["sha256"]},
@@ -300,9 +305,10 @@ def test_api_analysis_without_adapters_is_explicitly_review_required(client):
 
 
 def test_api_rejects_unsupported_vision_provider(monkeypatch):
+    monkeypatch.setenv("TOWNLIGHT_INSPECTIONS_STAFF_API_KEY", "test-only-key")
     monkeypatch.setenv("TOWNLIGHT_INSPECTIONS_VISION_PROVIDER", "not-a-provider")
     with TestClient(inspect_main.app) as test_client:
-        response = test_client.post("/api/v1/townlight_inspections/media/analyse", json={"items": [
+        response = test_client.post("/api/v1/townlight_inspections/media/analyse", headers=STAFF_HEADERS, json={"items": [
             {"filename": "inspection-photo.png", "media_type": "image/png",
              "description": "Sidewalk", "content_base64": _b64(PHOTO),
              "sha256": DIGESTS["inspection-photo.png"]["sha256"]}]})

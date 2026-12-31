@@ -36,14 +36,12 @@ PUBLIC_ROUTES = (
     "/",
     "/townlight_inspections",
     "/api/v1/townlight_inspections/evidence/retain",
-    "/api/v1/townlight_inspections/media/analyse",
     "/api/v1/townlight_inspections/notices/draft",
     "/api/v1/townlight_inspections/integrations/mock/inspection-context",
     "/api/v1/townlight_inspections/export",
 )
 _PUBLIC_POST_ROUTES = (
     "/api/v1/townlight_inspections/evidence/retain",
-    "/api/v1/townlight_inspections/media/analyse",
     "/api/v1/townlight_inspections/notices/draft",
     "/api/v1/townlight_inspections/integrations/mock/inspection-context",
     "/api/v1/townlight_inspections/export",
@@ -67,6 +65,7 @@ _DENIED_PREFIXES = tuple(
             *DEFAULT_PRIVATE_PREFIXES,
             "/api/v1/townlight_inspections/cases/repeat-lookup",
             "/api/v1/townlight_inspections/reports",
+            "/api/v1/townlight_inspections/media/analyse",
             "/api/v1/townlight_inspections/context/inspection-review",
             "/api/v1/townlight_inspections/staff",
         ]
@@ -80,7 +79,7 @@ _LLMS_STATUS_SECTION = (
     "`X-Townlight-Inspections-Role: staff`.\n"
     "- Turning public agent access off also returns 403 `public_agents_disabled` on the shared "
     "public routes (`/`, `/townlight_inspections`, and the public inspection helper POST routes "
-    "`/api/v1/townlight_inspections/evidence/retain`, `/api/v1/townlight_inspections/media/analyse`, "
+    "`/api/v1/townlight_inspections/evidence/retain`, "
     "`/api/v1/townlight_inspections/notices/draft`, "
     "`/api/v1/townlight_inspections/integrations/mock/inspection-context`, and "
     "`/api/v1/townlight_inspections/export`) for human visitors until it is turned back on; "
@@ -88,8 +87,10 @@ _LLMS_STATUS_SECTION = (
     "(`POST /api/v1/townlight_inspections/cases/repeat-lookup`, "
     "`POST /api/v1/townlight_inspections/reports/draft`, "
     "`GET /api/v1/townlight_inspections/reports/{report_id}`, "
-    "`POST /api/v1/townlight_inspections/context/inspection-review`) and the staff review queue "
-    "routes keep working.\n"
+    "`POST /api/v1/townlight_inspections/context/inspection-review`), the media analysis route "
+    "(`POST /api/v1/townlight_inspections/media/analyse`), and the staff review queue "
+    "routes keep working; when `TOWNLIGHT_INSPECTIONS_CASE_DB_URL` is configured, the four "
+    "persisted inspection workpaper routes require the staff key.\n"
     "- Public rate limiting uses one shared per-client bucket across discovery (`/llms.txt`, "
     "`/api/v1/public/openapi.json`) and the public routes (`/`, `/townlight_inspections`, and the "
     "public inspection helper POST routes).\n"
@@ -234,7 +235,8 @@ def _make_llms_wrapper(original: Any) -> Any:
         text = text.replace(
             "- Policy changes and token administration require an authenticated human operator session and are blocked for agent Bearer tokens.",
             "- Policy changes and token administration require an authenticated human operator session and are blocked for agent Bearer tokens.\n"
-            "- Persisted inspection workpaper routes (`POST /api/v1/townlight_inspections/cases/repeat-lookup`, `POST /api/v1/townlight_inspections/reports/draft`, `GET /api/v1/townlight_inspections/reports/{report_id}`, `POST /api/v1/townlight_inspections/context/inspection-review`): agent tokens are blocked on all four. None of the four routes check for a login.\n"
+            "- Persisted inspection workpaper routes (`POST /api/v1/townlight_inspections/cases/repeat-lookup`, `POST /api/v1/townlight_inspections/reports/draft`, `GET /api/v1/townlight_inspections/reports/{report_id}`, `POST /api/v1/townlight_inspections/context/inspection-review`): agent tokens are blocked on all four. When `TOWNLIGHT_INSPECTIONS_CASE_DB_URL` is configured, all four require the `X-Townlight-Inspections-Staff-Key` staff key (`TOWNLIGHT_INSPECTIONS_STAFF_API_KEY`) with `X-Townlight-Inspections-Role: staff` (stateless helpers without a login check when persistence is not configured).\n"
+            "- Media analysis route (`POST /api/v1/townlight_inspections/media/analyse`): agent tokens are blocked; it requires the `X-Townlight-Inspections-Staff-Key` staff key (`TOWNLIGHT_INSPECTIONS_STAFF_API_KEY`) with `X-Townlight-Inspections-Role: staff`.\n"
             "- Staff review queue routes (`POST /api/v1/townlight_inspections/staff/reviews`, `GET /api/v1/townlight_inspections/staff/reviews`, `PATCH /api/v1/townlight_inspections/staff/reviews/{review_id}`, `GET /api/v1/townlight_inspections/staff/reviews/summary`): agent tokens are blocked on all four; they require the `X-Townlight-Inspections-Staff-Key` staff key (`TOWNLIGHT_INSPECTIONS_STAFF_API_KEY`) with `X-Townlight-Inspections-Role: staff` and a configured case database.\n"
             "- API docs (`/openapi.json`, `/docs`, `/redoc`, `/favicon.ico`, `/docs/oauth2-redirect`) are blocked for agent Bearer tokens.",
         )
@@ -362,7 +364,6 @@ def mount_inspections_agent_ready(app: FastAPI) -> AgentAccessStore:
             "/llms.txt",
             "/townlight_inspections",
             "/api/v1/townlight_inspections/evidence/retain",
-            "/api/v1/townlight_inspections/media/analyse",
             "/api/v1/townlight_inspections/notices/draft",
             "/api/v1/townlight_inspections/integrations/mock/inspection-context",
             "/api/v1/townlight_inspections/export",
@@ -371,6 +372,7 @@ def mount_inspections_agent_ready(app: FastAPI) -> AgentAccessStore:
             "/api/v1/agent/",
             "/api/v1/townlight_inspections/cases/repeat-lookup",
             "/api/v1/townlight_inspections/reports",
+            "/api/v1/townlight_inspections/media/analyse",
             "/api/v1/townlight_inspections/context/inspection-review",
             "/api/v1/townlight_inspections/staff",
             "/openapi.json",
@@ -389,6 +391,7 @@ def mount_inspections_agent_ready(app: FastAPI) -> AgentAccessStore:
         openapi_denied_prefixes=(
             "/api/v1/townlight_inspections/cases/repeat-lookup",
             "/api/v1/townlight_inspections/reports",
+            "/api/v1/townlight_inspections/media/analyse",
             "/api/v1/townlight_inspections/context/inspection-review",
             "/api/v1/townlight_inspections/staff",
         ),
