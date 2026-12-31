@@ -38,6 +38,11 @@ required=(
   "townlight_inspections/notice_draft.py"
   "townlight_inspections/records_export.py"
   "townlight_inspections/public_ui.py"
+  "install-manifest.json"
+  "docs/AGENT-API.md"
+  "docs/llms.txt"
+  "townlight_inspections/agent_ready.py"
+  "tests/test_agent_ready.py"
 )
 
 echo "==> Required-artifact check"

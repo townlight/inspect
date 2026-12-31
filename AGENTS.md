@@ -10,11 +10,13 @@ Preserve actual product requirements, required CI/release checks, security/data
 safeguards and installed acceptance. Reuse unaffected evidence with its limits.
 
 Current distribution: `townlight-inspections` 0.3.0+dev.2; principal import:
-`townlight_inspections`. Shared dependency: `townlight-core==1.3.0.dev4`. Use the exact
+`townlight_inspections`. Shared dependency: `townlight-core==1.3.0.dev5`. Use the exact
 coordinated source pins and local candidate wheels in the README; never fabricate
 renamed historical release URLs. Source tests do not establish installed acceptance
 or publication. The original [agent contract](docs/history/pre-naming-2026-11/AGENTS.md)
 is retained as history, not current session authorization.
+
+ForkCommons Agent-Ready Standard v1.0 wiring lives in `townlight_inspections/agent_ready.py` (mounted from `townlight_inspections/main.py`) with `install-manifest.json`, `docs/AGENT-API.md`, `docs/llms.txt`, and `tests/test_agent_ready.py`. Keep discovery, public OpenAPI, operator policy/tokens/audit, MCP, and the human-only gates aligned when routes change.
 
 The candidate supports fresh branded databases and fresh profiles only. Preserve
 existing data and refuse unmarked legacy initialization; no in-place upgrade or
