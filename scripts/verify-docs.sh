@@ -83,9 +83,9 @@ done
 
 echo "==> Manual structure check"
 for file in "README.txt" "USER-MANUAL.txt"; do
-  body_start="$(grep -n -F -x "Townlight Inspections Manual" "$file" | head -n 1 | cut -d: -f1)"
-  toc_agent="$(grep -n -F -x "  - Agent-Ready Standard v1.0" "$file" | head -n 1 | cut -d: -f1)"
-  toc_evidence="$(grep -n -F -x "  - Evidence limits outlines and previous cases" "$file" | head -n 1 | cut -d: -f1)"
+  body_start="$(grep -n -F -x "Townlight Inspections Manual" "$file" | head -n 1 | cut -d: -f1 || true)"
+  toc_agent="$(grep -n -F -x "  - Agent-Ready Standard v1.0" "$file" | head -n 1 | cut -d: -f1 || true)"
+  toc_evidence="$(grep -n -F -x "  - Evidence limits outlines and previous cases" "$file" | head -n 1 | cut -d: -f1 || true)"
   if [[ -z "$body_start" || -z "$toc_agent" || -z "$toc_evidence" ]]; then
     echo "FAIL: missing TOC entries in $file" >&2
     exit 1
@@ -94,15 +94,15 @@ for file in "README.txt" "USER-MANUAL.txt"; do
     echo "FAIL: TOC entries out of order in $file" >&2
     exit 1
   fi
-  if [[ "$(grep -c -F -x "  - Agent-Ready Standard v1.0" "$file")" -ne 1 ]]; then
+  if [[ "$(grep -c -F -x "  - Agent-Ready Standard v1.0" "$file" || true)" -ne 1 ]]; then
     echo "FAIL: duplicate or missing Agent-Ready TOC entry in $file" >&2
     exit 1
   fi
-  agent_body="$(grep -n -F "Townlight Inspections implements the ForkCommons Agent-Ready Standard v1.0" "$file" | head -n 1 | cut -d: -f1)"
-  evidence_body="$(grep -n -F -x "Evidence limits outlines and previous cases" "$file" | head -n 1 | cut -d: -f1)"
-  arch_body="$(grep -n -F -x "Architecture" "$file" | head -n 1 | cut -d: -f1)"
-  release_top="$(grep -n -F "Windows 1.13.0.3 current release" "$file" | head -n 1 | cut -d: -f1)"
-  agent_title="$(grep -n -F -x "Agent-Ready Standard v1.0" "$file" | head -n 1 | cut -d: -f1)"
+  agent_body="$(grep -n -F "Townlight Inspections implements the ForkCommons Agent-Ready Standard v1.0" "$file" | head -n 1 | cut -d: -f1 || true)"
+  evidence_body="$(grep -n -F -x "Evidence limits outlines and previous cases" "$file" | head -n 1 | cut -d: -f1 || true)"
+  arch_body="$(grep -n -F -x "Architecture" "$file" | head -n 1 | cut -d: -f1 || true)"
+  release_top="$(grep -n -F "Windows 1.13.0.3 current release" "$file" | head -n 1 | cut -d: -f1 || true)"
+  agent_title="$(grep -n -F -x "Agent-Ready Standard v1.0" "$file" | head -n 1 | cut -d: -f1 || true)"
   if [[ -z "$agent_body" || -z "$evidence_body" || -z "$arch_body" ]]; then
     echo "FAIL: missing manual sections in $file" >&2
     exit 1
