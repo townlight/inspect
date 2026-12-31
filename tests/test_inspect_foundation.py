@@ -1,5 +1,5 @@
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 
 from townlight_inspections.case_lookup import lookup_repeat_cases
 from townlight_inspections.main import app
