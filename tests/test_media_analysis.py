@@ -317,7 +317,7 @@ def test_api_rejects_unsupported_vision_provider(monkeypatch):
 
 
 def test_existing_reports_draft_route_still_works_with_supplied_text(client):
-    response = client.post("/api/v1/townlight_inspections/reports/draft", json={
+    response = client.post("/api/v1/townlight_inspections/reports/draft", headers=STAFF_HEADERS, json={
         "inspection_id": "fictional-1", "property_reference": "fictional parcel",
         "inspector_notes": "Observed a pallet on the sidewalk.",
         "photo_observations": ["Pallet blocking half the walkway."],

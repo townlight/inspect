@@ -181,8 +181,8 @@ def test_discovery_endpoints_and_public_openapi() -> None:
     assert "Staff review queue routes" in llms.text
     assert "API docs (`/openapi.json`, `/docs`, `/redoc`, `/favicon.ico`, `/docs/oauth2-redirect`) are blocked for agent Bearer tokens." in llms.text
     assert "agent tokens are blocked on all four" in llms.text
-    assert "When `TOWNLIGHT_INSPECTIONS_CASE_DB_URL` is configured, all four require" in llms.text
-    assert "stateless helpers without a login check when persistence is not configured" in llms.text
+    assert "All four always require the `X-Townlight-Inspections-Staff-Key` staff key" in llms.text
+    assert "without a login check" not in llms.text
     assert "Media analysis route" in llms.text
     assert "None of the four routes check for a login" not in llms.text
     assert "TOWNLIGHT_INSPECTIONS_STAFF_API_KEY" in llms.text
@@ -300,21 +300,31 @@ def test_public_agents_off_switch_and_persisted_routes_still_work() -> None:
 
     # Persisted inspection workpaper routes remain reachable when public agents are off.
     repeat = public_client.post(
-        "/api/v1/townlight_inspections/cases/repeat-lookup", json=REPEAT_LOOKUP_PAYLOAD
+        "/api/v1/townlight_inspections/cases/repeat-lookup",
+        headers=STAFF_HEADERS,
+        json=REPEAT_LOOKUP_PAYLOAD,
     )
     assert repeat.status_code == 200, repeat.text
     assert repeat.json()["repeat_case_count"] == 2
     report = public_client.post(
-        "/api/v1/townlight_inspections/reports/draft", json=REPORT_DRAFT_PAYLOAD
+        "/api/v1/townlight_inspections/reports/draft",
+        headers=STAFF_HEADERS,
+        json=REPORT_DRAFT_PAYLOAD,
     )
     assert report.status_code == 200, report.text
     assert report.json()["report_id"] is None
     context = public_client.post(
         "/api/v1/townlight_inspections/context/inspection-review",
+        headers=STAFF_HEADERS,
         json=INSPECTION_REVIEW_PAYLOAD,
     )
     assert context.status_code == 200, context.text
-    assert public_client.get("/api/v1/townlight_inspections/reports/example").status_code == 503
+    assert (
+        public_client.get(
+            "/api/v1/townlight_inspections/reports/example", headers=STAFF_HEADERS
+        ).status_code
+        == 503
+    )
     media = public_client.post(
         "/api/v1/townlight_inspections/media/analyse",
         headers=STAFF_HEADERS,
@@ -360,7 +370,9 @@ def test_public_rate_limit_and_health_exemption() -> None:
 
     # Persisted inspection workpaper routes are not subject to the public bucket.
     repeat = client.post(
-        "/api/v1/townlight_inspections/cases/repeat-lookup", json=REPEAT_LOOKUP_PAYLOAD
+        "/api/v1/townlight_inspections/cases/repeat-lookup",
+        headers=STAFF_HEADERS,
+        json=REPEAT_LOOKUP_PAYLOAD,
     )
     assert repeat.status_code == 200
     media = client.post(

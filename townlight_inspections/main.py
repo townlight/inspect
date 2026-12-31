@@ -464,10 +464,8 @@ def _case_database_url() -> str | None:
 
 
 def _require_persisted_staff_key(http_request: Request) -> None:
-    """Require the staff key on persisted workpaper routes when case persistence is configured."""
+    """Require the staff key on persisted workpaper routes."""
 
-    if _case_database_url() is None:
-        return
     _require_staff_key(
         role=http_request.headers.get("X-Townlight-Inspections-Role"),
         staff_key=http_request.headers.get("X-Townlight-Inspections-Staff-Key"),

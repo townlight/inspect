@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+import pytest
 
 from townlight_inspections.case_lookup import lookup_repeat_cases
 from townlight_inspections.main import app
@@ -7,6 +8,15 @@ from townlight_inspections.records_export import build_inspection_export
 from townlight_inspections.report_draft import draft_inspection_report
 
 client = TestClient(app)
+STAFF_HEADERS = {
+    "X-Townlight-Inspections-Staff-Key": "test-only-key",
+    "X-Townlight-Inspections-Role": "staff",
+}
+
+
+@pytest.fixture(autouse=True)
+def _configured_staff_key(monkeypatch) -> None:
+    monkeypatch.setenv("TOWNLIGHT_INSPECTIONS_STAFF_API_KEY", "test-only-key")
 
 
 def test_repeat_case_lookup_returns_review_context() -> None:
@@ -53,6 +63,7 @@ def test_inspection_export_preserves_records_context() -> None:
 def test_repeat_case_lookup_api_success_shape() -> None:
     response = client.post(
         "/api/v1/townlight_inspections/cases/repeat-lookup",
+        headers=STAFF_HEADERS,
         json={"property_reference": "100 Main Street", "violation_type": "nuisance"},
     )
     assert response.status_code == 200
@@ -65,6 +76,7 @@ def test_repeat_case_lookup_api_success_shape() -> None:
 def test_report_notice_and_export_apis() -> None:
     report = client.post(
         "/api/v1/townlight_inspections/reports/draft",
+        headers=STAFF_HEADERS,
         json={
             "inspection_id": "insp-100",
             "property_reference": "100 Main Street",

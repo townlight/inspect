@@ -89,8 +89,8 @@ _LLMS_STATUS_SECTION = (
     "`GET /api/v1/townlight_inspections/reports/{report_id}`, "
     "`POST /api/v1/townlight_inspections/context/inspection-review`), the media analysis route "
     "(`POST /api/v1/townlight_inspections/media/analyse`), and the staff review queue "
-    "routes keep working; when `TOWNLIGHT_INSPECTIONS_CASE_DB_URL` is configured, the four "
-    "persisted inspection workpaper routes require the staff key.\n"
+    "routes keep working; the four persisted inspection workpaper routes always require the "
+    "staff key.\n"
     "- Public rate limiting uses one shared per-client bucket across discovery (`/llms.txt`, "
     "`/api/v1/public/openapi.json`) and the public routes (`/`, `/townlight_inspections`, and the "
     "public inspection helper POST routes).\n"
@@ -235,7 +235,7 @@ def _make_llms_wrapper(original: Any) -> Any:
         text = text.replace(
             "- Policy changes and token administration require an authenticated human operator session and are blocked for agent Bearer tokens.",
             "- Policy changes and token administration require an authenticated human operator session and are blocked for agent Bearer tokens.\n"
-            "- Persisted inspection workpaper routes (`POST /api/v1/townlight_inspections/cases/repeat-lookup`, `POST /api/v1/townlight_inspections/reports/draft`, `GET /api/v1/townlight_inspections/reports/{report_id}`, `POST /api/v1/townlight_inspections/context/inspection-review`): agent tokens are blocked on all four. When `TOWNLIGHT_INSPECTIONS_CASE_DB_URL` is configured, all four require the `X-Townlight-Inspections-Staff-Key` staff key (`TOWNLIGHT_INSPECTIONS_STAFF_API_KEY`) with `X-Townlight-Inspections-Role: staff` (stateless helpers without a login check when persistence is not configured).\n"
+            "- Persisted inspection workpaper routes (`POST /api/v1/townlight_inspections/cases/repeat-lookup`, `POST /api/v1/townlight_inspections/reports/draft`, `GET /api/v1/townlight_inspections/reports/{report_id}`, `POST /api/v1/townlight_inspections/context/inspection-review`): agent tokens are blocked on all four. All four always require the `X-Townlight-Inspections-Staff-Key` staff key (`TOWNLIGHT_INSPECTIONS_STAFF_API_KEY`) with `X-Townlight-Inspections-Role: staff`; when `TOWNLIGHT_INSPECTIONS_CASE_DB_URL` is configured they read or write persisted records, and without persistence the two POST lookup/draft/context routes are stateless helpers while `GET /api/v1/townlight_inspections/reports/{report_id}` returns `503`.\n"
             "- Media analysis route (`POST /api/v1/townlight_inspections/media/analyse`): agent tokens are blocked; it requires the `X-Townlight-Inspections-Staff-Key` staff key (`TOWNLIGHT_INSPECTIONS_STAFF_API_KEY`) with `X-Townlight-Inspections-Role: staff`.\n"
             "- Staff review queue routes (`POST /api/v1/townlight_inspections/staff/reviews`, `GET /api/v1/townlight_inspections/staff/reviews`, `PATCH /api/v1/townlight_inspections/staff/reviews/{review_id}`, `GET /api/v1/townlight_inspections/staff/reviews/summary`): agent tokens are blocked on all four; they require the `X-Townlight-Inspections-Staff-Key` staff key (`TOWNLIGHT_INSPECTIONS_STAFF_API_KEY`) with `X-Townlight-Inspections-Role: staff` and a configured case database.\n"
             "- API docs (`/openapi.json`, `/docs`, `/redoc`, `/favicon.ico`, `/docs/oauth2-redirect`) are blocked for agent Bearer tokens.",
