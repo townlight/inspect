@@ -124,6 +124,67 @@ def _operator_client() -> TestClient:
     return TestClient(app, client=("127.0.0.1", 50000))
 
 
+def test_staff_key_is_checked_before_the_request_body_is_validated() -> None:
+    """The staff key must reject an unauthenticated caller before body parsing.
+
+    Round-1 finding 3: four workpaper routes read the key inside the handler
+    body, so FastAPI validated the request body first and an unauthenticated
+    caller that sent a malformed body got 422 back along with the schema it
+    needed to build a well-formed one. A dependency runs before body
+    validation, so the same call now gets 403 and no schema disclosure.
+    """
+
+    client = _client("198.51.100.41")
+    calls = (
+        ("post", "/api/v1/townlight_inspections/cases/repeat-lookup", {}),
+        ("post", "/api/v1/townlight_inspections/reports/draft", {"property_reference": 7}),
+        ("post", "/api/v1/townlight_inspections/context/inspection-review", {}),
+        ("get", "/api/v1/townlight_inspections/reports/example", None),
+    )
+    for method, path, body in calls:
+        if body is None:
+            response = client.request(method, path)
+        else:
+            response = client.request(method, path, json=body)
+        assert response.status_code == 403, (path, response.status_code, response.text)
+        assert response.json()["detail"]["message"] == "Staff role required.", (
+            path,
+            response.text,
+        )
+        assert "fix" in response.json()["detail"], (path, response.text)
+
+    # A body that is valid in shape but carries a bad key is still refused.
+    wrong = client.post(
+        "/api/v1/townlight_inspections/cases/repeat-lookup",
+        headers={"X-Townlight-Inspections-Role": "staff"},
+        json=REPEAT_LOOKUP_PAYLOAD,
+    )
+    assert wrong.status_code == 403, wrong.text
+    assert wrong.json()["detail"]["message"] == "Staff API key is missing or invalid.", wrong.text
+
+
+def test_staff_key_headers_are_declared_in_the_served_openapi() -> None:
+    """Every gated route must advertise both staff headers in its own contract.
+
+    Reading the key inside the handler body hid the headers from the served
+    schema, so an integrator had no way to learn what a gated route expects.
+    """
+
+    schema = app.openapi()["paths"]
+    gated = (
+        ("/api/v1/townlight_inspections/cases/repeat-lookup", "post"),
+        ("/api/v1/townlight_inspections/reports/draft", "post"),
+        ("/api/v1/townlight_inspections/context/inspection-review", "post"),
+        ("/api/v1/townlight_inspections/reports/{report_id}", "get"),
+        ("/api/v1/townlight_inspections/media/analyse", "post"),
+    )
+    for path, method in gated:
+        parameters = schema[path][method].get("parameters", [])
+        names = {parameter["name"] for parameter in parameters}
+        assert "X-Townlight-Inspections-Role" in names, (path, sorted(names))
+        assert "X-Townlight-Inspections-Staff-Key" in names, (path, sorted(names))
+
+
 def test_discovery_endpoints_and_public_openapi() -> None:
     client = _client("198.51.100.21")
     health = client.get("/health")
