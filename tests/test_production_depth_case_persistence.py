@@ -5,6 +5,10 @@ from townlight_inspections.main import app
 from townlight_inspections.persistence import InspectionCaseRepository
 
 client = TestClient(app)
+STAFF_HEADERS = {
+    "X-Townlight-Inspections-Staff-Key": "test-secret",
+    "X-Townlight-Inspections-Role": "staff",
+}
 
 
 def test_case_and_report_records_persist(tmp_path) -> None:
@@ -38,14 +42,21 @@ def test_case_and_report_records_persist(tmp_path) -> None:
 def test_api_uses_configured_case_database(monkeypatch, tmp_path) -> None:
     db_path = tmp_path / "api-case-records.db"
     monkeypatch.setenv("TOWNLIGHT_INSPECTIONS_CASE_DB_URL", f"sqlite:///{db_path}")
+    monkeypatch.setenv("TOWNLIGHT_INSPECTIONS_STAFF_API_KEY", "test-secret")
+    headers = {
+        "X-Townlight-Inspections-Role": "staff",
+        "X-Townlight-Inspections-Staff-Key": "test-secret",
+    }
 
     try:
         repeat_response = client.post(
             "/api/v1/townlight_inspections/cases/repeat-lookup",
+            headers=headers,
             json={"property_reference": "100 Main Street", "violation_type": "nuisance"},
         )
         create_response = client.post(
             "/api/v1/townlight_inspections/reports/draft",
+            headers=headers,
             json={
                 "inspection_id": "insp-100",
                 "property_reference": "100 Main Street",
@@ -55,7 +66,9 @@ def test_api_uses_configured_case_database(monkeypatch, tmp_path) -> None:
             },
         )
         report_id = create_response.json()["report_id"]
-        get_response = client.get(f"/api/v1/townlight_inspections/reports/{report_id}")
+        get_response = client.get(
+            f"/api/v1/townlight_inspections/reports/{report_id}", headers=headers
+        )
     finally:
         main_module._dispose_case_repository()
         main_module._case_db_url = None
@@ -70,11 +83,72 @@ def test_api_uses_configured_case_database(monkeypatch, tmp_path) -> None:
     db_path.unlink(missing_ok=True)
 
 
-def test_report_lookup_requires_configured_database() -> None:
-    response = client.get("/api/v1/townlight_inspections/reports/not-configured")
+def test_report_lookup_requires_configured_database(monkeypatch) -> None:
+    monkeypatch.setenv("TOWNLIGHT_INSPECTIONS_STAFF_API_KEY", "test-secret")
+    response = client.get(
+        "/api/v1/townlight_inspections/reports/not-configured", headers=STAFF_HEADERS
+    )
 
     assert response.status_code == 503
     assert "Set TOWNLIGHT_INSPECTIONS_CASE_DB_URL" in response.json()["detail"]["fix"]
+
+
+def test_stateless_workpaper_routes_require_staff_key(monkeypatch) -> None:
+    monkeypatch.setenv("TOWNLIGHT_INSPECTIONS_STAFF_API_KEY", "test-secret")
+    anonymous_requests = (
+        (
+            "POST",
+            "/api/v1/townlight_inspections/cases/repeat-lookup",
+            {"property_reference": "100 Main Street", "violation_type": "nuisance"},
+        ),
+        (
+            "POST",
+            "/api/v1/townlight_inspections/reports/draft",
+            {
+                "inspection_id": "insp-100",
+                "property_reference": "100 Main Street",
+                "inspector_notes": "Overgrown vegetation observed.",
+            },
+        ),
+        ("GET", "/api/v1/townlight_inspections/reports/example", None),
+        (
+            "POST",
+            "/api/v1/townlight_inspections/context/inspection-review",
+            {
+                "inspection_id": "insp-100",
+                "property_reference": "100 Main Street",
+                "violation_type": "nuisance",
+            },
+        ),
+    )
+    for method, path, payload in anonymous_requests:
+        response = client.request(method, path, json=payload)
+        assert response.status_code == 403, path
+        assert response.json()["detail"]["message"] == "Staff role required."
+
+    wrong_key = client.post(
+        "/api/v1/townlight_inspections/cases/repeat-lookup",
+        headers={
+            "X-Townlight-Inspections-Role": "staff",
+            "X-Townlight-Inspections-Staff-Key": "wrong-key",
+        },
+        json={"property_reference": "100 Main Street"},
+    )
+    assert wrong_key.status_code == 403
+    assert wrong_key.json()["detail"]["message"] == "Staff API key is missing or invalid."
+
+    monkeypatch.delenv("TOWNLIGHT_INSPECTIONS_STAFF_API_KEY", raising=False)
+    unconfigured = client.post(
+        "/api/v1/townlight_inspections/context/inspection-review",
+        headers=STAFF_HEADERS,
+        json={
+            "inspection_id": "insp-100",
+            "property_reference": "100 Main Street",
+            "violation_type": "nuisance",
+        },
+    )
+    assert unconfigured.status_code == 503
+    assert "Staff API key auth is not configured." in unconfigured.text
 
 
 def test_staff_review_queue_lifecycle_is_staff_gated_and_persistent(monkeypatch, tmp_path) -> None:

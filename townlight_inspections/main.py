@@ -142,7 +142,7 @@ def root() -> dict[str, str]:
             "official findings, citations, fines, inspection scheduling, live photo analysis, live "
             "LLM calls, and system-of-record integrations are not implemented."
         ),
-        "next_step": "Configure TOWNLIGHT_INSPECTIONS_CASE_DB_URL and TOWNLIGHT_INSPECTIONS_STAFF_API_KEY before using staff queues.",
+        "next_step": "Configure TOWNLIGHT_INSPECTIONS_STAFF_API_KEY before using the persisted workpaper, media analysis, or staff review queue routes; also configure TOWNLIGHT_INSPECTIONS_CASE_DB_URL to persist repeat-case and report-draft records.",
     }
 
 
@@ -166,7 +166,10 @@ def public_townlight_inspections_page() -> str:
 
 
 @app.post("/api/v1/townlight_inspections/cases/repeat-lookup")
-def repeat_case_lookup(request: RepeatCaseLookupRequest) -> dict[str, object]:
+def repeat_case_lookup(
+    request: RepeatCaseLookupRequest,
+    _staff_principal: object = Depends(_require_staff_key),
+) -> dict[str, object]:
     result = _lookup_repeat_cases(
         property_reference=request.property_reference,
         violation_type=request.violation_type,
@@ -175,7 +178,10 @@ def repeat_case_lookup(request: RepeatCaseLookupRequest) -> dict[str, object]:
 
 
 @app.post("/api/v1/townlight_inspections/reports/draft")
-def inspection_report_draft(request: ReportDraftRequest) -> dict[str, object]:
+def inspection_report_draft(
+    request: ReportDraftRequest,
+    _staff_principal: object = Depends(_require_staff_key),
+) -> dict[str, object]:
     if _case_database_url() is not None:
         stored = _get_case_repository().create_report(
             inspection_id=request.inspection_id,
@@ -212,7 +218,10 @@ def inspection_report_draft(request: ReportDraftRequest) -> dict[str, object]:
 
 
 @app.get("/api/v1/townlight_inspections/reports/{report_id}")
-def get_inspection_report(report_id: str) -> dict[str, object]:
+def get_inspection_report(
+    report_id: str,
+    _staff_principal: object = Depends(_require_staff_key),
+) -> dict[str, object]:
     if _case_database_url() is None:
         raise HTTPException(
             status_code=503,
@@ -304,7 +313,10 @@ def retain_evidence_route(request: EvidenceRetainRequest) -> dict[str, object]:
 
 
 @app.post("/api/v1/townlight_inspections/media/analyse")
-async def media_analyse(request: MediaAnalysisRequest) -> dict[str, object]:
+async def media_analyse(
+    request: MediaAnalysisRequest,
+    _staff_principal: object = Depends(_require_staff_key),
+) -> dict[str, object]:
     """Draft-only analysis of retained media; inspector review always required."""
 
     retained = _retain_all(request.items)
@@ -333,7 +345,10 @@ def notice_draft(request: NoticeDraftRequest) -> dict[str, object]:
 
 
 @app.post("/api/v1/townlight_inspections/context/inspection-review")
-def inspection_review_context(request: InspectionContextRequest) -> dict[str, object]:
+def inspection_review_context(
+    request: InspectionContextRequest,
+    _staff_principal: object = Depends(_require_staff_key),
+) -> dict[str, object]:
     repeat_context = _lookup_repeat_cases(
         property_reference=request.property_reference,
         violation_type=request.violation_type,
@@ -453,7 +468,16 @@ def staff_review_summary(
 
 
 def _case_database_url() -> str | None:
-    return os.environ.get("TOWNLIGHT_INSPECTIONS_CASE_DB_URL")
+    """Return the configured case database URL, or None when unset or blank.
+
+    An empty value means "not configured" so a blank setting can never look like
+    it persists records while the repository silently keeps them in memory.
+    """
+
+    value = os.environ.get("TOWNLIGHT_INSPECTIONS_CASE_DB_URL")
+    if value is not None and not value.strip():
+        return None
+    return value
 
 
 def _get_case_repository() -> InspectionCaseRepository:

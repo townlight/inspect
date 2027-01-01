@@ -1,9 +1,19 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from townlight_inspections.integration_mocks import validate_inspection_context_mocks
 from townlight_inspections.main import app
 
 client = TestClient(app)
+STAFF_HEADERS = {
+    "X-Townlight-Inspections-Staff-Key": "test-only-key",
+    "X-Townlight-Inspections-Role": "staff",
+}
+
+
+@pytest.fixture(autouse=True)
+def _configured_staff_key(monkeypatch) -> None:
+    monkeypatch.setenv("TOWNLIGHT_INSPECTIONS_STAFF_API_KEY", "test-only-key")
 
 
 def test_adversarial_mock_rejects_spoofed_enforcement_and_live_photo_claims() -> None:
@@ -67,6 +77,7 @@ def test_integration_mock_api_blocks_stale_or_partial_context() -> None:
 def test_inspection_review_context_carries_code_and_case_references() -> None:
     response = client.post(
         "/api/v1/townlight_inspections/context/inspection-review",
+        headers=STAFF_HEADERS,
         json={
             "inspection_id": "insp-100",
             "property_reference": "100 Main Street",
