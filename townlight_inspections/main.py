@@ -142,7 +142,7 @@ def root() -> dict[str, str]:
             "official findings, citations, fines, inspection scheduling, live photo analysis, live "
             "LLM calls, and system-of-record integrations are not implemented."
         ),
-        "next_step": "Configure TOWNLIGHT_INSPECTIONS_CASE_DB_URL and TOWNLIGHT_INSPECTIONS_STAFF_API_KEY before using staff queues.",
+        "next_step": "Configure TOWNLIGHT_INSPECTIONS_STAFF_API_KEY before using the persisted workpaper, media analysis, or staff review queue routes; also configure TOWNLIGHT_INSPECTIONS_CASE_DB_URL to persist repeat-case and report-draft records.",
     }
 
 
@@ -460,7 +460,16 @@ def staff_review_summary(
 
 
 def _case_database_url() -> str | None:
-    return os.environ.get("TOWNLIGHT_INSPECTIONS_CASE_DB_URL")
+    """Return the configured case database URL, or None when unset or blank.
+
+    An empty value means "not configured" so a blank setting can never look like
+    it persists records while the repository silently keeps them in memory.
+    """
+
+    value = os.environ.get("TOWNLIGHT_INSPECTIONS_CASE_DB_URL")
+    if value is not None and not value.strip():
+        return None
+    return value
 
 
 def _require_persisted_staff_key(http_request: Request) -> None:

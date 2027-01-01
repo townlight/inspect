@@ -4,6 +4,7 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from threading import Lock
 from uuid import uuid4
 
 import sqlalchemy as sa
@@ -13,6 +14,10 @@ from townlight_inspections.case_lookup import SAMPLE_CASES, RepeatCaseResult, lo
 from townlight_inspections.report_draft import draft_inspection_report
 
 metadata = sa.MetaData()
+
+# Serialises repository construction (create_all + default seeding) so the first
+# concurrent requests against a fresh database cannot race each other.
+_REPOSITORY_INIT_LOCK = Lock()
 
 repeat_case_records = sa.Table(
     "repeat_case_records",
@@ -113,9 +118,14 @@ class InspectionCaseRepository:
             self.engine = base_engine
             with self.engine.begin() as connection:
                 connection.execute(sa.text("CREATE SCHEMA IF NOT EXISTS townlight_inspections"))
-        metadata.create_all(self.engine)
-        if seed_defaults:
-            self.seed_repeat_cases(SAMPLE_CASES.items())
+        # Guard create_all + seeding so two threads building a repository for the
+        # same database cannot race into OperationalError/IntegrityError on the
+        # first concurrent requests (audit finding: 8 parallel requests on a new
+        # SQLite database produced 500s).
+        with _REPOSITORY_INIT_LOCK:
+            metadata.create_all(self.engine)
+            if seed_defaults:
+                self.seed_repeat_cases(SAMPLE_CASES.items())
 
     def seed_repeat_cases(self, cases: Iterable[tuple[str, tuple[str, ...]]]) -> None:
         now = datetime.now(UTC)
@@ -128,9 +138,12 @@ class InspectionCaseRepository:
                 ).first()
                 if exists is not None:
                     continue
+                # ON CONFLICT DO NOTHING keeps seeding idempotent even if another
+                # writer inserted the same property_key between the check and the
+                # insert.
                 sample = lookup_repeat_cases(property_reference=property_key, violation_type="general inspection")
                 connection.execute(
-                    repeat_case_records.insert().values(
+                    repeat_case_records.insert().prefix_with("OR IGNORE", dialect="sqlite").values(
                         property_key=property_key.casefold(),
                         property_reference=property_key,
                         violation_type=sample.violation_type,
