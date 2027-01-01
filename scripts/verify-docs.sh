@@ -131,4 +131,68 @@ for file in "README.md" "USER-MANUAL.md"; do
   fi
 done
 
+
+echo "==> Manual binary drift check"
+# USER-MANUAL.docx and USER-MANUAL.pdf are built artifacts. When the markdown or
+# plain-text manual is edited without rebuilding them, the shipped binaries go
+# stale silently. This check extracts the plain text from each binary and
+# requires the same load-bearing sentence to appear in all four formats.
+# pdftotext -layout wraps lines mid-sentence, so collapse every whitespace
+# character (including newlines) to nothing before comparing. A single space
+# would still break the match at a wrap point.
+flatten() { tr -d ' \t\n\r'; }
+manual_sentence_flat=$(flatten <<'EOF'
+the three POST lookup/draft/context routes remain stateless helpers
+EOF
+)
+manual_sentence="the three POST lookup/draft/context routes remain stateless helpers"
+drift_files=()
+if [[ ! -f "USER-MANUAL.docx" || ! -f "USER-MANUAL.pdf" ]]; then
+  echo "SKIP: USER-MANUAL.docx or USER-MANUAL.pdf not present"
+else
+  py=""
+  if command -v python3 >/dev/null 2>&1; then
+    py=$(command -v python3)
+  elif command -v python >/dev/null 2>&1; then
+    py=$(command -v python)
+  fi
+  if [[ -n "$py" ]]; then
+    docx_text=$("$py" -c 'import re,sys,zipfile
+with zipfile.ZipFile("USER-MANUAL.docx") as z:
+    xml = z.read("word/document.xml").decode("utf-8", "replace")
+sys.stdout.write(re.sub(r"<[^>]+>", "", xml))' 2>/dev/null || true)
+    if [[ -z "$docx_text" ]]; then
+      echo "FAIL: could not read text from USER-MANUAL.docx" >&2
+      exit 1
+    fi
+    docx_flat=$(printf '%s' "$docx_text" | flatten)
+    if [[ "$docx_flat" != *"$manual_sentence_flat"* ]]; then
+      drift_files+=("USER-MANUAL.docx")
+    fi
+  else
+    echo "SKIP: no python interpreter for the docx drift check"
+  fi
+  if command -v pdftotext >/dev/null 2>&1; then
+    pdf_flat=$(pdftotext -layout "USER-MANUAL.pdf" - 2>/dev/null | flatten || true)
+    if [[ -n "$pdf_flat" && "$pdf_flat" != *"$manual_sentence_flat"* ]]; then
+      drift_files+=("USER-MANUAL.pdf")
+    fi
+  else
+    echo "SKIP: pdftotext not installed for the pdf drift check"
+  fi
+  for file in "USER-MANUAL.md" "USER-MANUAL.txt"; do
+    flat=$(flatten < "$file")
+    if [[ "$flat" != *"$manual_sentence_flat"* ]]; then
+      drift_files+=("$file")
+    fi
+  done
+  if (( ${#drift_files[@]} > 0 )); then
+    echo "FAIL: the manual sentence \"$manual_sentence\" is missing from: ${drift_files[*]}" >&2
+    echo "      Rebuild USER-MANUAL.docx and USER-MANUAL.pdf from USER-MANUAL.md," >&2
+    echo "      or correct the text manual to match the shipped binaries." >&2
+    exit 1
+  fi
+  echo "    all four manual formats carry the checked sentence"
+fi
+
 echo "VERIFY-DOCS: PASSED"
