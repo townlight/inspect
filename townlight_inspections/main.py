@@ -475,9 +475,9 @@ def _case_database_url() -> str | None:
     """
 
     value = os.environ.get("TOWNLIGHT_INSPECTIONS_CASE_DB_URL")
-    if value is not None and not value.strip():
+    if value is None or not value.strip():
         return None
-    return value
+    return value.strip()
 
 
 def _get_case_repository() -> InspectionCaseRepository:
