@@ -30,6 +30,6 @@ jobs:
       statuses: write
     uses: townlight/.github/.github/workflows/update-keeper.yml@1297cd344f0b6e34d8f8e01229f60f936c9dd25b # main 2027-01-01
     with:
-      required: 'verify, analyze, windows-contracts'
+      required: 'verify, analyze, windows-contracts, Agent-Ready manifest and discovery checks'
       dispatch: 'verify.yml, codeql.yml, windows-contracts.yml'
       dry_run: ${{ inputs.dry_run || false }}
