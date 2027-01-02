@@ -321,7 +321,9 @@ Read the Inspections API reference for every documented operation, request field
 
 MCP and automation boundary
 
-No direct product MCP server is exposed by the accepted Townlight desktop or Station boundary. Do not configure an invented townlight mcp command or assume an AI client has staff permissions. The integration surfaces for this beta are native IPC, the documented HTTP APIs, source bundle imports, exact exports and the existing Station CLI. Unreleased main adds POST /api/v1/agent/mcp, off by default.
+Windows 1.13.0.3 has no agent endpoint. The next Windows release adds Agent Access: one MCP endpoint at POST /api/v1/agent/mcp on the Townlight computer. It is off until an administrator turns it on and makes a key. An agent can look and save drafts. People approve, release, publish, send, pay and delete. See the Agent Access guide. There is no townlight mcp command.
+
+Other ways to connect are the documented HTTP APIs, source bundle imports, exact exports and the Station CLI.
 
 The bundled transcription code includes a optional transcription adapter as a separate source capability. It offers job-based transcribe_media, get_transcript, list_jobs, get_job_status and export_transcript, and additional tools declared in that adapter. It uses stdio first and optional Streamable HTTP, with the MCP SDK as an optional extra. It is not automatically launched, authenticated as Townlight staff or accepted as a Townlight product MCP deployment. This documentation does not add such a service.
 
